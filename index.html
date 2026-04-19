@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Vade Mecum de Latim Jurídico</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, Roboto, sans-serif; }
+    body { background: #0b0b0b; color: #f0f0f0; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    body::before { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 30%, #1a0a0a, #000000); z-index: -1; }
+    :root { --neon-red: #ff2a2a; --glass-bg: rgba(20, 20, 20, 0.75); --glass-border: rgba(255, 40, 40, 0.25); --card-bg: rgba(18, 18, 18, 0.85); }
+
+    .app-header { background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid var(--glass-border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .app-header h1 { font-size: 1.4rem; font-weight: 700; color: #ffffff; text-shadow: 0 0 8px rgba(255, 50, 50, 0.7); border-left: 4px solid var(--neon-red); padding-left: 14px; text-transform: uppercase; letter-spacing: 2px; }
+    .menu-btn { background: none; border: none; color: #ffffff; font-size: 1.9rem; cursor: pointer; }
+    #mainCounter { font-size: 0.7rem; color: var(--neon-red); font-weight: bold; border: 1px solid; padding: 2px 6px; border-radius: 5px; }
+
+    .spotlight { background: linear-gradient(135deg, rgba(255,42,42,0.1), rgba(0,0,0,0.4)); border: 1px solid var(--neon-red); border-radius: 20px; padding: 15px; margin-bottom: 20px; position: relative; overflow: hidden; }
+    .spotlight::after { content: "DICA DO DIA"; position: absolute; top: 5px; right: 10px; font-size: 0.6rem; color: var(--neon-red); font-weight: bold; opacity: 0.6; }
+
+    .home-btn { background: var(--neon-red); color: #000; border: none; padding: 8px 16px; border-radius: 30px; font-weight: bold; font-size: 0.8rem; margin-bottom: 20px; cursor: pointer; display: none; width: fit-content; box-shadow: 0 0 15px rgba(255, 42, 42, 0.4); }
+
+    .drawer { position: fixed; top: 0; left: -280px; width: 260px; height: 100%; background: rgba(8, 8, 8, 0.95); backdrop-filter: blur(16px); border-right: 1px solid var(--neon-red); transition: 0.3s ease; z-index: 20; overflow-y: auto; padding: 24px 0; }
+    .drawer.open { left: 0; }
+    .drawer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 15; display: none; }
+    .drawer-overlay.show { display: block; }
+    .drawer-menu li { padding: 14px 20px; color: #ddd; list-style: none; cursor: pointer; border-bottom: 1px solid #222; display: flex; align-items: center; gap: 12px; }
+    
+    .main-content { flex: 1; padding: 20px 16px; max-width: 900px; margin: 0 auto; width: 100%; }
+    .hidden { display: none !important; }
+
+    .search-wrapper { background: var(--glass-bg); border-radius: 60px; padding: 4px 20px; display: flex; align-items: center; border: 1.5px solid var(--glass-border); margin-bottom: 24px; }
+    #searchInput { flex: 1; border: none; outline: none; background: transparent; font-size: 1.1rem; padding: 12px 0; color: #fff; }
+    .stats-bar { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 10px; color: #888; padding: 0 5px; }
+
+    .category-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .category-btn { background: rgba(30, 30, 30, 0.7); border: 1px solid #4a2a2a; color: #ddd; padding: 8px 14px; border-radius: 40px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+    .category-btn.active { background: var(--neon-red); color: black; font-weight: bold; border-color: var(--neon-red); transform: scale(1.05); }
+
+    .term-card { background: var(--card-bg); border-radius: 20px; padding: 20px; border: 1px solid rgba(255, 40, 40, 0.1); margin-bottom: 16px; position: relative; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .latin-term { font-size: 1.4rem; font-weight: 700; color: #fff; font-family: serif; cursor: pointer; }
+    .category-badge { font-size: 0.65rem; color: var(--neon-red); font-weight: bold; border: 1px solid var(--neon-red); padding: 2px 8px; border-radius: 10px; margin-top: 5px; display: inline-block; }
+    
+    .definition { margin: 10px 0; line-height: 1.5; color: #e0e0e0; transition: 0.3s; }
+    .modo-estudo-ativo .definition { filter: blur(8px); cursor: pointer; user-select: none; }
+    .modo-estudo-ativo .definition.revelada { filter: blur(0); background: rgba(255, 255, 255, 0.05); border-radius: 5px; }
+
+    .favorite-btn { background: none; border: none; font-size: 1.5rem; color: #333; cursor: pointer; position: absolute; top: 20px; right: 20px; transition: 0.2s; }
+    .favorite-btn.active { color: #ffd966; text-shadow: 0 0 10px rgba(255, 217, 102, 0.5); }
+
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal.active { display: flex; }
+    .modal-content { background: #151515; border: 1px solid var(--neon-red); width: 100%; max-width: 450px; padding: 25px; border-radius: 20px; }
+
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--neon-red); color: black; padding: 10px 20px; border-radius: 50px; font-weight: bold; font-size: 0.8rem; display: none; z-index: 1000; }
+
+    @media print {
+      .app-header, .search-wrapper, .category-filters, .favorite-btn, .drawer, .drawer-overlay, .stats-bar, .home-btn, .spotlight { display: none !important; }
+      body { background: white !important; color: black !important; padding: 20px; }
+      .term-card { border: 1px solid #ddd !important; page-break-inside: avoid; background: white !important; color: black !important; margin-bottom: 15px; box-shadow: none; }
+      .definition { filter: none !important; }
+    }
+  </style>
+</head>
+<body id="mainBody">
+
+<div id="toast">Copiado!</div>
+
+<div class="drawer" id="drawer">
+  <div style="padding: 20px; border-bottom: 1px solid #333;"><h2 style="color:var(--neon-red)">FLORENTINUS</h2></div>
+  <ul class="drawer-menu">
+    <li onclick="toggleApenasFavoritos()"><span>⭐</span> Meus Favoritos</li>
+    <li onclick="toggleModoEstudo()"><span>🧠</span> Modo Estudo: <b id="statusEstudo">OFF</b></li>
+    <li onclick="abrirModalAdicionar()"><span>➕</span> Novo Brocardo</li>
+    <li onclick="gerarPDF()"><span>🖨️</span> Exportar PDF</li>
+    <li onclick="alert('FLORENTINUS v5.0')"><span>ℹ</span> Sobre</li>
+  </ul>
+</div>
+<div class="drawer-overlay" id="drawerOverlay" onclick="fecharModais()"></div>
+
+<div class="modal" id="modalAdicionar">
+  <div class="modal-content">
+    <h3 style="color:var(--neon-red); margin-bottom:15px; text-align:center">Novo Registro</h3>
+    <input id="novoTermo" style="width:100%; padding:12px; background:#222; border:1px solid #444; color:#fff; border-radius:10px; margin-bottom:10px" placeholder="Termo Latino">
+    <textarea id="novaDefinicao" rows="2" style="width:100%; padding:12px; background:#222; border:1px solid #444; color:#fff; border-radius:10px; margin-bottom:10px" placeholder="Definição"></textarea>
+    <select id="novaCategoria" style="width:100%; padding:12px; background:#222; border:1px solid #444; color:#fff; border-radius:10px; margin-bottom:15px">
+        <option>Direito Civil</option><option>Direito Penal</option>
+        <option>Direito Administrativo</option><option>Direito Constitucional</option>
+        <option>Direito Processual</option><option>Filosofia</option>
+    </select>
+    <div style="display:flex; gap:10px; justify-content:flex-end">
+      <button style="padding:10px 20px; background:#333; color:white; border:none; border-radius:10px" onclick="fecharModais()">Sair</button>
+      <button style="padding:10px 20px; background:var(--neon-red); color:black; border:none; border-radius:10px; font-weight:bold" onclick="salvarNovo()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-header">
+  <button class="menu-btn" onclick="toggleDrawer()">☰</button>
+  <h1 id="appTitle">FLORENTINUS</h1>
+  <div id="mainCounter">0</div>
+</div>
+
+<div class="main-content">
+  <div id="spotlightArea" class="spotlight">
+       <p id="spotLatin" style="font-family:serif; font-size:1.1rem; color:var(--neon-red); font-weight:bold"></p>
+       <p id="spotDesc" style="font-size:0.85rem; color:#ccc; margin-top:5px"></p>
+  </div>
+
+  <button id="btnHome" class="home-btn" onclick="voltarPaginaPrincipal()">🏠 Página Principal</button>
+
+  <div id="searchBlock" class="search-wrapper">
+    <input type="text" id="searchInput" placeholder="Pesquisar..." oninput="render()">
+  </div>
+
+  <div id="filterBlock" class="category-filters">
+    <button class="category-btn" onclick="setFiltro('todos', this)">📚 Tudo</button>
+    <button class="category-btn" onclick="setFiltro('Direito Civil', this)">⚖️ Civil</button>
+    <button class="category-btn" onclick="setFiltro('Direito Penal', this)">🔒 Penal</button>
+    <button class="category-btn" onclick="setFiltro('Direito Administrativo', this)">🏛️ Admin</button>
+    <button class="category-btn" onclick="setFiltro('Direito Constitucional', this)">📜 Const</button>
+    <button class="category-btn" onclick="setFiltro('Direito Processual', this)">📋 Processo</button>
+    <button class="category-btn" onclick="setFiltro('Filosofia', this)">🧠 Filosofia</button>
+  </div>
+
+  <div class="stats-bar">
+    <span id="resultCount">Selecione uma categoria...</span>
+    <span id="favStatus" style="color: #ffd966; font-weight: bold; display: none;">MODO FAVORITOS ★</span>
+  </div>
+
+  <div id="dictionaryContainer"></div>
+</div>
+
+<script>
+  // LIMPEZA DE SEGURANÇA (Se houve erro antes, isso limpa)
+  if(localStorage.getItem('fe_termos') && localStorage.getItem('fe_termos').includes('undefined')) {
+      localStorage.removeItem('fe_termos');
+  }
+
+  const dbIniciais = [
+    ["Pacta sunt servanda", "Os contratos devem ser cumpridos.", "Direito Civil"],
+    ["In dubio pro reo", "Na dúvida, favorece-se o réu.", "Direito Penal"],
+    ["Cogito, ergo sum", "Penso, logo existo.", "Filosofia"],
+    ["Erga omnes", "Efeito contra todos.", "Direito Constitucional"],
+    ["Ad nutum", "Ato revogável pela vontade de uma das partes.", "Direito Administrativo"],
+    ["Fumus boni iuris", "Fumaça do bom direito.", "Direito Processual"],
+    ["Sapere aude", "Ousa saber.", "Filosofia"],
+    ["Ultima ratio", "O Direito como último recurso.", "Direito Penal"],
+    ["Zoon politikon", "Animal político.", "Filosofia"],
+    ["Habeas corpus", "Proteção da liberdade.", "Direito Constitucional"],
+    ["Ab initio", "Desde o início.", "Direito Processual"],
+    ["Ad hoc", "Para este fim específico.", "Direito Administrativo"],
+    ["Ad infinitum", "Até o infinito.", "Filosofia"],
+    ["Ad valorem", "Conforme o valor.", "Direito Civil"],
+    ["Aequitas", "Equidade; justiça no caso concreto.", "Filosofia"],
+    ["Affidavit", "Declaração sob juramento.", "Direito Processual"],
+    ["Amicus curiae", "Amigo da corte.", "Direito Processual"],
+    ["Animus domini", "Intenção de agir como dono.", "Direito Civil"],
+    ["Bona fide", "Boa-fé.", "Direito Civil"],
+    ["Casus fortuitus", "Caso fortuito; evento imprevisível.", "Direito Civil"],
+    ["Caveat emptor", "Cuidado pelo comprador.", "Direito Civil"],
+    ["Conditio sine qua non", "Condição indispensável.", "Direito Constitucional"],
+    ["Contra legem", "Contra a lei.", "Direito Processual"],
+    ["Corpus delicti", "Corpo de delito.", "Direito Penal"],
+    ["Cui bono?", "A quem beneficia?", "Filosofia"],
+    ["De facto", "De fato; na prática.", "Direito Administrativo"],
+    ["De jure", "De direito; por lei.", "Direito Constitucional"],
+    ["Dura lex, sed lex", "A lei é dura, mas é a lei.", "Filosofia"],
+    ["Ex gratia", "Por favor; sem obrigação legal.", "Direito Administrativo"],
+    ["Ex officio", "Por dever do cargo; de ofício.", "Direito Administrativo"],
+    ["Ex post facto", "Após o fato.", "Direito Penal"],
+    ["Habeas data", "Acesso às informações pessoais.", "Direito Constitucional"],
+    ["Ignorantia juris non excusat", "A ignorância da lei não desculpa.", "Direito Penal"],
+    ["In absentia", "Na ausência.", "Direito Processual"],
+    ["In camera", "Em segredo de justiça.", "Direito Processual"],
+    ["In loco", "No local.", "Direito Administrativo"],
+    ["In situ", "No lugar original.", "Filosofia"],
+    ["In vitro", "No vidro.", "Filosofia"],
+    ["Inter alia", "Entre outras coisas.", "Direito Administrativo"],
+    ["Ipso facto", "Pelo próprio fato.", "Filosofia"],
+    ["Juris tantum", "Presunção relativa.", "Direito Processual"],
+    ["Jure et facto", "Por direito e por fato.", "Direito Civil"],
+    ["Locus standi", "Capacidade jurídica.", "Direito Processual"],
+    ["Mala fide", "Má-fé.", "Direito Civil"],
+    ["Mens rea", "Mente criminosa; intenção.", "Direito Penal"],
+    ["Modus operandi", "Modo de operar.", "Direito Penal"],
+    ["Mutatis mutandis", "Mudando o que deve ser mudado.", "Filosofia"],
+    ["Nemo debet bis vexari", "Ninguém deve ser punido duas vezes.", "Direito Penal"],
+    ["Nemo judex in causa sua", "Ninguém pode ser juiz em causa própria.", "Direito Processual"],
+    ["Non compos mentis", "Não senhor de sua razão.", "Direito Penal"],
+    ["Nulla poena sine lege", "Não há pena sem lei.", "Direito Penal"],
+    ["Onus probandi", "O ônus da prova.", "Direito Processual"],
+    ["Pari passu", "Simultaneamente.", "Direito Civil"],
+    ["Per capita", "Por pessoa.", "Direito Administrativo"],
+    ["Per se", "Por si mesmo.", "Filosofia"],
+    ["Persona non grata", "Pessoa não bem-vinda.", "Direito Constitucional"],
+    ["Prima facie", "À primeira vista.", "Direito Processual"],
+    ["Pro bono", "Trabalho gratuito.", "Direito Civil"],
+    ["Pro rata", "Proporcionalmente.", "Direito Administrativo"],
+    ["Quid pro quo", "Algo em troca de algo.", "Direito Civil"],
+    ["Quo warranto", "Por qual autoridade.", "Direito Constitucional"],
+    ["Ratio decidendi", "Razão da decisão.", "Direito Processual"],
+    ["Rebus sic stantibus", "Teoria da imprevisão.", "Direito Civil"],
+    ["Res ipsa loquitur", "A coisa fala por si mesma.", "Direito Civil"],
+    ["Res judicata", "Coisa julgada.", "Direito Processual"],
+    ["Sine die", "Sem data definida.", "Direito Administrativo"],
+    ["Stare decisis", "Manter o decidido.", "Direito Processual"],
+    ["Sua sponte", "Por vontade própria.", "Direito Administrativo"],
+    ["Sub judice", "Sob julgamento.", "Direito Processual"],
+    ["Subpoena", "Intimação.", "Direito Processual"],
+    ["Sui generis", "Único em seu gênero.", "Filosofia"],
+    ["Tabula rasa", "Folha em branco.", "Filosofia"],
+    ["Terra nullius", "Terra de ninguém.", "Direito Constitucional"],
+    ["Ubi jus ibi remedium", "Onde há direito, há ação.", "Direito Civil"],
+    ["Ultra vires", "Além dos poderes.", "Direito Administrativo"],
+    ["Veto", "Eu proíbo.", "Direito Constitucional"],
+    ["Vice versa", "A ordem invertida.", "Filosofia"],
+    ["Vox populi", "Voz do povo.", "Filosofia"],
+    ["Amor fati", "Amor ao destino.", "Filosofia"],
+    ["Abusus non tollit usum", "Abuso não impede o uso.", "Direito Civil"],
+    ["A posse ad esse", "Da possibilidade à realidade.", "Filosofia"],
+    ["Accessorium sequitur principale", "Acessório segue o principal.", "Direito Civil"],
+    ["Actori incumbit onus probandi", "Autor prova o que alega.", "Direito Processual"],
+    ["Ad argumentandum tantum", "Apenas para argumentar.", "Direito Processual"],
+    ["Alibi", "Em outro lugar.", "Direito Penal"],
+    ["Consensus facit legem", "O consenso faz a lei.", "Direito Civil"],
+    ["Data venia", "Com o devido respeito.", "Direito Processual"],
+    ["Error in judicando", "Erro no julgamento.", "Direito Processual"],
+    ["Ex tunc", "Efeito retroativo.", "Direito Administrativo"],
+    ["Ex nunc", "Efeito não retroativo.", "Direito Administrativo"]
+  ];
+
+  let termos = JSON.parse(localStorage.getItem('fe_termos')) || dbIniciais.map(d => ({t:d[0], d:d[1], c:d[2]}));
+  let favoritos = JSON.parse(localStorage.getItem('fe_favs')) || [];
+  let filtroCat = null;
+  let apenasFav = false;
+  let modoEstudo = false;
+
+  function carregarSpotlight() {
+      const random = termos[Math.floor(Math.random() * termos.length)];
+      document.getElementById('spotLatin').textContent = random.t;
+      document.getElementById('spotDesc').textContent = random.d;
+  }
+
+  function toggleModoEstudo() {
+      modoEstudo = !modoEstudo;
+      document.getElementById('mainBody').classList.toggle('modo-estudo-ativo', modoEstudo);
+      document.getElementById('statusEstudo').textContent = modoEstudo ? "ON" : "OFF";
+      fecharModais();
+      render();
+  }
+
+  function setFiltro(cat, btn) {
+      document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+      if(filtroCat === cat) {
+          filtroCat = null;
+      } else {
+          filtroCat = cat;
+          btn.classList.add('active');
+      }
+      apenasFav = false;
+      render();
+  }
+
+  function render() {
+    const busca = document.getElementById('searchInput').value.toLowerCase();
+    const container = document.getElementById('dictionaryContainer');
+    
+    document.getElementById('btnHome').style.display = apenasFav ? 'block' : 'none';
+    document.getElementById('favStatus').style.display = apenasFav ? 'block' : 'none';
+    document.getElementById('appTitle').textContent = apenasFav ? "FAVORITOS" : "FLORENTINUS";
+
+    if (!busca && !filtroCat && !apenasFav) {
+        container.innerHTML = "";
+        document.getElementById('resultCount').textContent = "Selecione uma categoria...";
+        document.getElementById('mainCounter').textContent = "0";
+        return;
+    }
+
+    const filtrados = termos.filter(item => {
+      const matchBusca = item.t.toLowerCase().includes(busca) || item.d.toLowerCase().includes(busca);
+      const matchCat = (filtroCat === 'todos' || item.c === filtroCat) || busca !== "";
+      const matchFav = !apenasFav || favoritos.includes(item.t);
+      return matchBusca && matchCat && matchFav;
+    });
+
+    document.getElementById('resultCount').textContent = `${filtrados.length} Encontrados`;
+    document.getElementById('mainCounter').textContent = filtrados.length;
+
+    container.innerHTML = filtrados.map(item => `
+      <div class="term-card">
+        <button class="favorite-btn ${favoritos.includes(item.t) ? 'active' : ''}" onclick="toggleFav('${item.t}')">★</button>
+        <span class="latin-term" onclick="navigator.clipboard.writeText('${item.t}')">${item.t}</span>
+        <span class="category-badge">${item.c}</span>
+        <p class="definition ${modoEstudo ? '' : ''}" onclick="this.classList.toggle('revelada')">${item.d}</p>
+      </div>
+    `).join('');
+  }
+
+  function toggleFav(t) {
+    const idx = favoritos.indexOf(t);
+    if(idx > -1) favoritos.splice(idx, 1); else favoritos.push(t);
+    localStorage.setItem('fe_favs', JSON.stringify(favoritos));
+    render();
+  }
+
+  function toggleApenasFavoritos() { apenasFav = true; filtroCat = 'todos'; fecharModais(); render(); }
+  function voltarPaginaPrincipal() { apenasFav = false; filtroCat = null; render(); }
+  function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); document.getElementById('drawerOverlay').classList.toggle('show'); }
+  function fecharModais() { 
+      document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); 
+      document.getElementById('drawer').classList.remove('open'); 
+      document.getElementById('drawerOverlay').classList.remove('show'); 
+  }
+function abrirModalAdicionar() { fecharModais(); document.getElementById('modalAdicionar').classList.add('active'); }
+  function gerarPDF() { fecharModais(); window.print(); }
+
+  function salvarNovo() {
+      const t = document.getElementById('novoTermo').value;
+      const d = document.getElementById('novaDefinicao').value;
+      const c = document.getElementById('novaCategoria').value;
+      if(t && d) {
+          termos.push({t, d, c});
+          localStorage.setItem('fe_termos', JSON.stringify(termos));
+          fecharModais(); render();
+      }
+  }
+
+  carregarSpotlight();
+render();
+</script>
+</body>
+</html>
